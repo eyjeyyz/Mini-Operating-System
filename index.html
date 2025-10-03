@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini OS Simulator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    header {
+      background: #4a90e2;
+      color: white;
+      padding: 20px;
+      border-bottom: 5px solid #357ab7;
+    }
+    .container {
+      margin: 30px auto;
+      max-width: 600px;
+      padding: 20px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    button {
+      background: #4a90e2;
+      color: white;
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #357ab7;
+    }
+    input, select {
+      padding: 8px;
+      margin: 10px;
+      width: 80%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border: 2px solid #4a90e2;
+      border-radius: 10px;
+      background: #eef5ff;
+    }
+    footer {
+      margin-top: 40px;
+      padding: 15px;
+      background: #4a90e2;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mini Operating System Simulator</h1>
+    <p>Group Members: Gutierrez, Aj Brian</p>
+    <p>Group Number: ?? | Section: BSIT 2-6</p>
+  </header>
+
+  <div class="container">
+    <h2>Choose Algorithm</h2>
+    <select id="algorithm">
+      <option value="FIFO">FIFO (First In First Out)</option>
+      <option value="LRU">LRU (Least Recently Used)</option>
+    </select>
+
+    <h3>Enter Number of Page Frames</h3>
+    <input type="number" id="frames" min="1" placeholder="e.g. 3">
+
+    <h3>Enter Reference String</h3>
+    <input type="text" id="refString" placeholder="e.g. 7 0 1 2 0 3 0 4">
+
+    <br>
+    <button onclick="simulate()">Run Simulation</button>
+
+    <div id="expected" class="result" style="display:none;">
+      <h3>Expected Result</h3>
+      <p>We expect to calculate Page Faults and Page Hits based on the chosen algorithm.</p>
+    </div>
+
+    <div id="output" class="result" style="display:none;"></div>
+  </div>
+
+  <footer>
+    <p>Goodbye! Thank you for using our Mini OS Simulator!</p>
+  </footer>
+
+  <script>
+    function fifo(pages, frames) {
+      let memory = [];
+      let faults = 0, hits = 0;
+
+      pages.forEach(page => {
+        if (!memory.includes(page)) {
+          if (memory.length < frames) {
+            memory.push(page);
+          } else {
+            memory.shift();
+            memory.push(page);
+          }
+          faults++;
+        } else {
+          hits++;
+        }
+      });
+      return {faults, hits};
+    }
+
+    function lru(pages, frames) {
+      let memory = [];
+      let recent = new Map();
+      let faults = 0, hits = 0;
+
+      pages.forEach((page, i) => {
+        if (!memory.includes(page)) {
+          if (memory.length < frames) {
+            memory.push(page);
+          } else {
+            let lruPage = [...recent.entries()].sort((a,b) => a[1]-b[1])[0][0];
+            memory = memory.filter(p => p !== lruPage);
+            memory.push(page);
+          }
+          faults++;
+        } else {
+          hits++;
+        }
+        recent.set(page, i);
+      });
+      return {faults, hits};
+    }
+
+    function simulate() {
+      const algo = document.getElementById("algorithm").value;
+      const frames = parseInt(document.getElementById("frames").value);
+      const refString = document.getElementById("refString").value.trim().split(/\s+/);
+
+      if (!frames || refString.length === 0) {
+        alert("Please enter valid frames and reference string!");
+        return;
+      }
+
+      document.getElementById("expected").style.display = "block";
+
+      let result;
+      if (algo === "FIFO") {
+        result = fifo(refString, frames);
+      } else {
+        result = lru(refString, frames);
+      }
+
+      document.getElementById("output").style.display = "block";
+      document.getElementById("output").innerHTML = `
+        <h3>Final Result</h3>
+        <p><b>Algorithm Used:</b> ${algo}</p>
+        <p><b>Reference String:</b> ${refString.join(" ")}</p>
+        <p><b>Number of Frames:</b> ${frames}</p>
+        <p><b>Total Page Faults:</b> ${result.faults}</p>
+        <p><b>Total Page Hits:</b> ${result.hits}</p>
+      `;
+    }
+  </script>
+</body>
+</html>
